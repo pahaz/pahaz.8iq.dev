@@ -1,6 +1,7 @@
 #!/bin/sh
 # Adds the admin user "pahaz" to a server, and nothing else:
-#   - creates the user (or keeps the existing one),
+#   - creates the user (or keeps the existing one) with no password and no
+#     password expiry, so only key logins work,
 #   - gives it bash as the login shell when bash is installed,
 #   - adds the first key from https://github.com/pahaz.keys,
 #   - grants passwordless sudo when sudo is installed.
@@ -111,6 +112,11 @@ create_user() {
       usermod -p '*' "${ADD_USER}"
     elif have chpasswd; then
       printf '%s:*\n' "${ADD_USER}" | chpasswd -e >/dev/null
+    fi
+    # With PASS_MAX_DAYS in login.defs (hardened images) PAM would later ask
+    # to change the expired password even on a key login, and there is none.
+    if have chage; then
+      chage -M -1 "${ADD_USER}" || warn "chage failed; password aging stays as login.defs sets it"
     fi
   fi
   log "Created user ${ADD_USER} with shell ${_shell}"
